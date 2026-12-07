@@ -24,7 +24,11 @@ export const metadata: Metadata = {
     "A user-centric healthcare predictive intelligence platform supporting ischemic heart disease prediction and patient similarity analysis.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"

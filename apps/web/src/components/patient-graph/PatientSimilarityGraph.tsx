@@ -14,9 +14,9 @@ interface PatientSimilarityGraphProps {
 }
 
 const CLUSTER_COLORS = {
-  cardiometabolic: "#2563EB",
-  vascular: "#7C3AED",
-  mixed: "#0D9488",
+  cardiometabolic: "var(--color-chart-1)",
+  vascular: "var(--color-chart-2)",
+  mixed: "var(--color-chart-3)",
 };
 
 export function PatientSimilarityGraph({
@@ -78,13 +78,13 @@ export function PatientSimilarityGraph({
               CLUSTER_COLORS[
                 element.data("cluster") as keyof typeof CLUSTER_COLORS
               ],
-            color: "#FFFFFF",
+            color: "var(--color-surface)",
             "font-size": 9,
             "font-weight": 600,
             "text-valign": "center",
             "text-halign": "center",
             "border-width": 2,
-            "border-color": "#FFFFFF",
+            "border-color": "var(--color-surface)",
             "overlay-opacity": 0,
           },
         },
@@ -92,7 +92,7 @@ export function PatientSimilarityGraph({
           selector: "edge",
           style: {
             width: "mapData(weight, 0.65, 1, 1, 5)",
-            "line-color": "#CBD5E1",
+            "line-color": "var(--color-border-subtle)",
             "curve-style": "bezier",
             opacity: 0.65,
             "overlay-opacity": 0,
@@ -102,7 +102,7 @@ export function PatientSimilarityGraph({
           selector: "node:selected",
           style: {
             "border-width": 4,
-            "border-color": "#F59E0B",
+            "border-color": "var(--color-warning)",
             width: 43,
             height: 43,
           },
@@ -122,7 +122,7 @@ export function PatientSimilarityGraph({
         {
           selector: "edge.highlighted",
           style: {
-            "line-color": "#7C3AED",
+            "line-color": "var(--color-chart-2)",
             opacity: 1,
           },
         },

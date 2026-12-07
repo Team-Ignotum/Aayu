@@ -1,0 +1,79 @@
+name: Branch Naming Convention
+
+run-name: "Validate branch [${{ github.head_ref }}]"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check-branch-name:
+    name: Branch Naming Convention
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+
+        run: |
+          # Branches exempt from naming rules
+          EXEMPT="^(main|dev|dev-stage|staging|develop)$"
+
+          if echo "$BRANCH" | grep -Eq "$EXEMPT"; then
+            echo "Branch '$BRANCH' is exempt — skipping check."
+            exit 0
+          fi
+
+          # Required format: <area>/<type>/<descriptor>
+          #
+          # Areas:
+          #   fe | be | infra | config
+          #
+          # Types:
+          #   feat | fix | hotfix | docs | refactor | chore | release
+
+          PATTERN="^(fe|be|infra|config)/(feat|fix|hotfix|docs|refactor|chore|release)/[a-z0-9][a-z0-9-]+$"
+
+          if echo "$BRANCH" | grep -Eq "$PATTERN"; then
+            echo "Branch name '$BRANCH' is valid."
+            exit 0
+          fi
+
+          echo ""
+          echo "Branch name '$BRANCH' does not follow the Aayu naming convention."
+          echo ""
+          echo "Required format:"
+          echo "  <area>/<type>/<descriptor>"
+          echo ""
+          echo "Allowed areas:"
+          echo "  fe      - Frontend"
+          echo "  be      - Backend"
+          echo "  infra   - Infrastructure"
+          echo "  config  - Configuration"
+          echo ""
+          echo "Allowed types:"
+          echo "  feat"
+          echo "  fix"
+          echo "  hotfix"
+          echo "  docs"
+          echo "  refactor"
+          echo "  chore"
+          echo "  release"
+          echo ""
+          echo "Valid examples:"
+          echo "  fe/feat/application-shell"
+          echo "  fe/fix/sidebar-navigation"
+          echo "  be/feat/prediction-api"
+          echo "  be/fix/model-inference"
+          echo "  infra/chore/docker-configuration"
+          echo "  config/refactor/environment-config"
+          echo ""
+          echo "Please rename your branch and update the pull request."
+          echo "The branch has NOT been deleted."
+          echo ""
+
+          exit 1

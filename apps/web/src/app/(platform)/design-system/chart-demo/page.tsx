@@ -49,10 +49,11 @@ const riskDistribution: ChartRecord[] = [
 ];
 
 const chartColors = {
-  primary: "var(--color-primary)",
-  purple: "var(--color-graph-purple)",
-  teal: "var(--color-ai-teal)",
-  amber: "var(--color-warning)",
+  primary: "var(--color-chart-1)",
+  purple: "var(--color-chart-2)",
+  teal: "var(--color-chart-3)",
+  amber: "var(--color-chart-4)",
+  success: "var(--color-chart-5)",
 };
 
 export default function ChartDemoPage() {

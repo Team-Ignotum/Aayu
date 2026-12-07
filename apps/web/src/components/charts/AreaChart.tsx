@@ -65,7 +65,7 @@ export function AreaChart<TData extends Record<string, unknown>>({
               dataKey={item.dataKey}
               name={item.label}
               stroke={item.color ?? "var(--color-primary)"}
-              fill={item.color ?? "var(--color-primary)"}
+              fill={item.color ?? "var(--color-chart-3)"}
               fillOpacity={0.12}
               strokeWidth={2}
               activeDot={{ r: 5 }}

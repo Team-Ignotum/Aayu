@@ -9,7 +9,6 @@ import {
 
 import { ChartContainer } from "./ChartContainer";
 import { ChartTooltip } from "./ChartTooltip";
-import { ChartLegend } from "./ChartLegend";
 
 export interface PieChartProps<TData extends Record<string, unknown>> {
   data: TData[];
@@ -25,11 +24,11 @@ export interface PieChartProps<TData extends Record<string, unknown>> {
 }
 
 const DEFAULT_COLORS = [
-  "var(--color-primary)",
-  "var(--color-graph-purple)",
-  "var(--color-ai-teal)",
-  "var(--color-warning)",
-  "var(--color-error)",
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
 ];
 
 export function PieChart<TData extends Record<string, unknown>>({
@@ -44,6 +43,8 @@ export function PieChart<TData extends Record<string, unknown>>({
   className,
   colors = DEFAULT_COLORS,
 }: PieChartProps<TData>) {
+  const palette = colors.length > 0 ? colors : DEFAULT_COLORS;
+
   return (
     <ChartContainer
       title={title}
@@ -54,31 +55,52 @@ export function PieChart<TData extends Record<string, unknown>>({
       emptyMessage={emptyMessage}
       className={className}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <RechartsPieChart>
-          <Pie
-            data={data}
-            dataKey={valueKey}
-            nameKey={nameKey}
-            cx="50%"
-            cy="45%"
-            innerRadius="45%"
-            outerRadius="72%"
-            paddingAngle={3}
-            stroke="var(--color-surface)"
-            strokeWidth={2}
-          >
-            {data.map((_, index) => (
-              <Cell
-                key={`slice-${index}`}
-                fill={colors[index % colors.length]}
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1">
+          <ResponsiveContainer width="100%" height="100%">
+            <RechartsPieChart>
+              <Pie
+                data={data}
+                dataKey={valueKey}
+                nameKey={nameKey}
+                cx="50%"
+                cy="50%"
+                innerRadius="45%"
+                outerRadius="72%"
+                paddingAngle={3}
+                stroke="var(--color-surface)"
+                strokeWidth={2}
+              >
+                {data.map((_, index) => (
+                  <Cell
+                    key={`slice-${index}`}
+                    fill={palette[index % palette.length]}
+                  />
+                ))}
+              </Pie>
+
+              <ChartTooltip />
+            </RechartsPieChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2">
+          {data.map((item, index) => (
+            <div key={`legend-${index}`} className="flex items-center gap-1.5">
+              <span
+                className="size-2 rounded-full"
+                style={{
+                  backgroundColor: palette[index % palette.length],
+                }}
               />
-            ))}
-          </Pie>
-          <ChartTooltip />
-          <ChartLegend />
-        </RechartsPieChart>
-      </ResponsiveContainer>
+
+              <span className="text-xs text-ink-secondary">
+                {String(item[nameKey])}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
     </ChartContainer>
   );
 }

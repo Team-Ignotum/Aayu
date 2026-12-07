@@ -1,0 +1,98 @@
+# Enforcing Branch Naming Convention
+
+name: Branch Naming Convention
+
+run-name: "Evaluate new branch [${{ github.ref_name }}]"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+
+jobs:
+  check-branch-name:
+    name: Branch Naming Convention
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check branch name
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.head_ref }}
+
+        run: |
+          # Branches exempt from naming rules
+          EXEMPT="^(main|dev|dev-stage|staging|develop)$"
+
+          if echo "$BRANCH" | grep -Eq "$EXEMPT"; then
+            echo "✅ Exempt branch '$BRANCH' — skipping check"
+            exit 0
+          fi
+
+          # Branch naming convention:
+          # <area>/<type>/<descriptor>
+          #
+          # Areas:
+          #   fe | be | infra | config
+          #
+          # Types:
+          #   feat | fix | hotfix | docs | refactor | chore | release
+          PATTERN="^(fe|be|infra|config)/(feat|fix|hotfix|docs|refactor|chore|release)/[a-z0-9][a-z0-9-]+$"
+
+          if echo "$BRANCH" | grep -Eq "$PATTERN"; then
+            echo "✅ Branch name '$BRANCH' is valid"
+            exit 0
+          fi
+
+          echo "❌ Branch name '$BRANCH' does not match the IARVS naming convention"
+          echo ""
+
+          echo "⚠️ IARVS BRANCH POLICY"
+          echo "This branch violates the required branch naming convention."
+          echo "The branch will now be deleted."
+          echo ""
+
+          echo "Required format:"
+          echo "<area>/<type>/<descriptor>"
+          echo ""
+
+          echo "Allowed areas:"
+          echo "  fe"
+          echo "  be"
+          echo "  infra"
+          echo "  config"
+          echo ""
+
+          echo "Allowed types:"
+          echo "  feat"
+          echo "  fix"
+          echo "  hotfix"
+          echo "  docs"
+          echo "  refactor"
+          echo "  chore"
+          echo "  release"
+          echo ""
+
+          echo "Examples:"
+          echo "  fe/feat/student-registration"
+          echo "  be/feat/prerequisite-validation"
+          echo "  be/fix/registration-api"
+          echo "  infra/chore/docker-update"
+          echo "  config/refactor/auth-config"
+          echo ""
+
+          echo "Deleting invalid branch..."
+
+          ENCODED_BRANCH=$(python3 -c 'import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "$BRANCH")
+
+          if gh api -X DELETE \
+            "repos/${{ github.repository }}/git/refs/heads/${ENCODED_BRANCH}"; then
+            echo "🗑️ Branch '$BRANCH' deleted successfully."
+          else
+            echo "❌ Failed to delete branch '$BRANCH'."
+            exit 1
+          fi
+
+          exit 1

@@ -37,7 +37,7 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --include=optional
         working-directory: apps/web
 
       - name: Check Design System Compliance

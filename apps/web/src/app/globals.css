@@ -319,3 +319,12 @@
   transition-duration: var(--motion-enter);
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+

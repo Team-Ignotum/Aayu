@@ -8,7 +8,6 @@ import {
   Activity,
   ChevronRight,
   Menu,
-  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -44,16 +43,18 @@ export function AppSideBar() {
 
       <aside
         aria-label="Main sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex h-dvh shrink-0 flex-col overflow-y-auto scrollbar-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-150 ease-out md:sticky md:top-0 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-overlay transition-[width,transform] duration-150 ease-out md:sticky md:top-0 md:translate-x-0 md:shadow-none ${
           collapsed ? "w-[248px] md:w-[68px]" : "w-[248px]"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="shrink-0 border-b border-sidebar-border/80">
+        <div className="shrink-0 border-b border-sidebar-border/80 bg-sidebar">
           <div
             className={`flex h-16 items-center gap-3 px-4 ${
-              collapsed ? "md:justify-center md:px-2" : ""
+              collapsed
+                ? "group/sidebar-header md:relative md:justify-center md:px-2"
+                : ""
             }`}
           >
             <div className="size-9 shrink-0 overflow-hidden rounded-lg bg-white shadow-card ring-1 ring-white/10">
@@ -70,7 +71,7 @@ export function AppSideBar() {
               <p className="truncate text-base font-semibold leading-5 tracking-wide">
                 AAYU
               </p>
-              <p className="mt-0.5 truncate text-xs leading-4 text-sidebar-foreground/60">
+              <p className="mt-0.5 text-xs font-medium leading-4 text-sidebar-foreground/80">
                 Predictive health platform
               </p>
             </div>
@@ -80,7 +81,11 @@ export function AppSideBar() {
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((value) => !value)}
-              className="ml-auto hidden size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring md:inline-flex"
+              className={`hidden size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring md:inline-flex ${
+                collapsed
+                  ? "md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:bg-sidebar md:opacity-0 md:transition-opacity md:duration-150 md:focus-visible:opacity-100 md:group-hover/sidebar-header:opacity-100"
+                  : "ml-auto"
+              }`}
             >
               {collapsed ? (
                 <PanelLeftOpen size={16} aria-hidden="true" />
@@ -91,9 +96,13 @@ export function AppSideBar() {
           </div>
         </div>
 
-        <div className={`px-3 py-3 ${collapsed ? "md:px-2" : ""}`}>
+        <div
+          className={`shrink-0 px-3 pb-2 pt-2 ${
+            collapsed ? "md:px-2" : ""
+          }`}
+        >
           <p
-            className={`mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45 ${
+            className={`mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/55 ${
               collapsed ? "md:hidden" : ""
             }`}
           >
@@ -103,23 +112,21 @@ export function AppSideBar() {
             href="/active-project"
             aria-label="Active project: HD Predictive Modelling Study"
             title="HD Predictive Modelling Study"
-            className={`group flex min-h-14 items-center gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-3 text-sidebar-foreground hover:border-primary/50 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
-              collapsed
-                ? "md:h-10 md:min-h-10 md:justify-center md:px-0"
-                : ""
+            className={`group flex h-12 items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 text-sidebar-foreground hover:border-primary/50 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
+              collapsed ? "md:h-9 md:justify-center md:px-0" : ""
             }`}
             onClick={() => setMobileOpen(false)}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/20 text-sidebar-primary-foreground">
-              <Activity size={16} aria-hidden="true" />
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/20 text-sidebar-primary-foreground">
+              <Activity size={14} aria-hidden="true" />
             </span>
             <span
               className={`min-w-0 flex-1 ${collapsed ? "md:hidden" : ""}`}
             >
-              <span className="block truncate text-sm font-semibold leading-5">
+              <span className="block truncate text-[13px] font-semibold leading-4">
                 HD Predictive
               </span>
-              <span className="mt-0.5 block truncate text-xs text-sidebar-foreground/60">
+              <span className="mt-0.5 block truncate text-[11px] leading-4 text-sidebar-accent-foreground/80">
                 Modelling Study
               </span>
             </span>
@@ -135,20 +142,27 @@ export function AppSideBar() {
 
         <nav
           aria-label="Primary navigation"
-          className={`flex-1 space-y-4 px-3 pb-4 ${
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hidden px-3 pb-2 ${
             collapsed ? "md:px-2" : ""
           }`}
         >
-          {navigationSections.map((section) => (
-            <section key={section.label}>
+          {navigationSections.map((section, index) => (
+            <section
+              key={section.label}
+              className={
+                index > 0
+                  ? "mt-2 border-t border-sidebar-border/60 pt-2"
+                  : ""
+              }
+            >
               <h2
-                className={`mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45 ${
+                className={`mb-1 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/55 ${
                   collapsed ? "md:hidden" : ""
                 }`}
               >
                 {section.label}
               </h2>
-              <ul className="space-y-1">
+              <ul className="space-y-0.5">
                 {section.items.map((item) => {
                   const isActive =
                     pathname === item.href ||
@@ -163,24 +177,24 @@ export function AppSideBar() {
                         aria-current={isActive ? "page" : undefined}
                         title={item.label}
                         onClick={() => setMobileOpen(false)}
-                        className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
+                        className={`relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-[color,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
                           collapsed
                             ? "md:justify-center md:gap-0 md:px-0"
                             : ""
                         } ${
                           isActive
                             ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-card"
-                            : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
                         }`}
                       >
                         {isActive && (
                           <span
-                            className="absolute -left-3 h-5 w-0.5 rounded-r-full bg-white md:-left-2"
+                            className="absolute -left-3 h-4 w-0.5 rounded-r-full bg-white md:-left-2"
                             aria-hidden="true"
                           />
                         )}
                         <Icon
-                          size={18}
+                          size={16}
                           strokeWidth={isActive ? 2.2 : 1.8}
                           className="shrink-0"
                           aria-hidden="true"
@@ -200,43 +214,6 @@ export function AppSideBar() {
             </section>
           ))}
         </nav>
-
-        <div
-          className={`mt-auto border-t border-sidebar-border p-3 ${
-            collapsed ? "md:p-2" : ""
-          }`}
-        >
-          <Link
-            href="/management/settings"
-            aria-label="Open account settings"
-            title="Account settings"
-            className={`flex h-12 items-center gap-3 rounded-lg px-2 text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
-              collapsed ? "md:justify-center md:px-0" : ""
-            }`}
-            onClick={() => setMobileOpen(false)}
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-on-primary-soft ring-2 ring-white/10">
-              AR
-            </span>
-            <span
-              className={`min-w-0 flex-1 ${collapsed ? "md:hidden" : ""}`}
-            >
-              <span className="block truncate text-sm font-semibold leading-5">
-                Aayu Research
-              </span>
-              <span className="block truncate text-xs text-sidebar-foreground/55">
-                Clinical workspace
-              </span>
-            </span>
-            <MoreHorizontal
-              size={16}
-              className={`shrink-0 text-sidebar-foreground/50 ${
-                collapsed ? "md:hidden" : ""
-              }`}
-              aria-hidden="true"
-            />
-          </Link>
-        </div>
       </aside>
     </>
   );

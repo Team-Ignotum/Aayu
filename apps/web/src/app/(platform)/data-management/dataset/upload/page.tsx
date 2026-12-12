@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -491,6 +492,12 @@ export default function Page() {
         JSON.stringify([...savedDatasets, newDataset])
       );
 
+      // Notify Dataset Library of storage changes
+
+      window.dispatchEvent(
+        new Event("aayu-datasets-updated")
+      );
+
       router.push("/data-management/dataset");
     } catch {
       setError("Unable to save the dataset information.");
@@ -517,7 +524,7 @@ export default function Page() {
   // ================= PAGE UI =================
 
   return (
-    <div className="min-h-screen bg-[#F3F7FA] p-6 space-y-6">
+    <div className="min-h-screen bg-main-bg p-6 space-y-6">
 
       {/* ================= PAGE HEADING ================= */}
 
@@ -534,8 +541,7 @@ export default function Page() {
 
       {/* ================= STEP INDICATOR ================= */}
 
-      <div className="grid grid-cols-1 gap-3
-        sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 
         {steps.map((step, index) => {
           const number = index + 1;
@@ -544,31 +550,28 @@ export default function Page() {
 
           const active = currentStep === number;
 
+          const stepStyle = completed
+            ? "border-success bg-success-soft text-on-success-soft"
+            : active
+              ? "border-primary bg-primary-soft text-on-primary-soft"
+              : "border-border-subtle bg-surface text-ink-muted";
+
+          const numberStyle = active
+            ? "bg-primary text-on-primary"
+            : "bg-surface-secondary";
+
           return (
             <div
               key={step}
               aria-current={active ? "step" : undefined}
-              className={`flex items-center gap-2
-                rounded-lg border px-3 py-3
-                text-xs font-medium ${
-                  completed
-                    ? "border-green-200 bg-success-soft text-on-success-soft"
-                    : active
-                    ? "border-primary bg-primary-soft text-on-primary-soft"
-                    : "border-border-subtle bg-surface text-ink-muted"
-                }`}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-3 text-xs font-medium ${stepStyle}`}
             >
 
               {completed ? (
                 <CheckCircle2 size={16} />
               ) : (
                 <span
-                  className={`flex size-5 items-center
-                    justify-center rounded-full ${
-                      active
-                        ? "bg-primary text-white"
-                        : "bg-surface-secondary"
-                    }`}
+                  className={`flex size-5 items-center justify-center rounded-full ${numberStyle}`}
                 >
                   {number}
                 </span>
@@ -587,9 +590,7 @@ export default function Page() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg
-            border border-red-200 bg-error-soft
-            p-4 text-on-error-soft"
+          className="flex items-start gap-3 rounded-lg border border-error bg-error-soft p-4 text-on-error-soft"
         >
 
           <AlertCircle
@@ -627,9 +628,7 @@ export default function Page() {
       {dataset && (
         <div
           role="status"
-          className="flex items-center justify-between
-            gap-4 rounded-lg border border-green-200
-            bg-success-soft p-4 text-on-success-soft"
+          className="flex items-center justify-between gap-4 rounded-lg border border-success bg-success-soft p-4 text-on-success-soft"
         >
 
           <div className="flex items-start gap-3">
@@ -678,12 +677,7 @@ export default function Page() {
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`items-center border-2
-              border-dashed p-8 text-center ${
-                isDragging
-                  ? "border-primary bg-primary-soft"
-                  : "border-border-subtle"
-              }`}
+            className={`items-center border-2 border-dashed p-8 text-center ${isDragging ? "border-primary bg-primary-soft" : "border-border-subtle"}`}
           >
 
             {/* Hidden File Input */}
@@ -835,12 +829,7 @@ export default function Page() {
 
               {dataset && (
                 <div
-                  className={`flex items-start gap-3
-                    rounded-lg border p-4 ${
-                      dataset.identifiers.length > 0
-                        ? "border-amber-200 bg-warning-soft text-on-warning-soft"
-                        : "border-green-200 bg-success-soft text-on-success-soft"
-                    }`}
+                  className={`flex items-start gap-3 rounded-lg border p-4 ${dataset.identifiers.length > 0 ? "border-warning bg-warning-soft text-on-warning-soft" : "border-success bg-success-soft text-on-success-soft"}`}
                 >
 
                   {dataset.identifiers.length > 0 ? (
@@ -884,8 +873,7 @@ export default function Page() {
 
               <Label
                 htmlFor="privacy-confirmed"
-                className="items-start gap-3
-                  font-normal text-ink-secondary"
+                className="items-start gap-3 font-normal text-ink-secondary"
               >
 
                 <input
@@ -896,8 +884,7 @@ export default function Page() {
                   onChange={(e) =>
                     setPrivacyConfirmed(e.target.checked)
                   }
-                  className="mt-0.5 size-4 shrink-0
-                    accent-primary"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
 
                 <span>
@@ -965,8 +952,7 @@ export default function Page() {
 
             {/* ================= DATASET SUMMARY CARDS ================= */}
 
-            <div className="grid grid-cols-2
-              gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 
               {[
                 {
@@ -1009,9 +995,7 @@ export default function Page() {
 
             {/* ================= DATASET INFORMATION ================= */}
 
-            <div className="grid gap-4 rounded-lg
-              border border-border-subtle
-              bg-surface-secondary p-4 md:grid-cols-2">
+            <div className="grid gap-4 rounded-lg border border-border-subtle bg-surface-secondary p-4 md:grid-cols-2">
 
               {/* Dataset Name */}
 
@@ -1097,8 +1081,7 @@ export default function Page() {
 
               </p>
 
-              <div className="overflow-hidden rounded-lg
-                border border-border-subtle">
+              <div className="overflow-hidden rounded-lg border border-border-subtle">
 
                 <Table>
 
@@ -1116,11 +1099,7 @@ export default function Page() {
 
                         <TableHead
                           key={column.name}
-                          className={`whitespace-nowrap ${
-                            column.name === targetColumn
-                              ? "bg-primary-soft text-on-primary-soft"
-                              : ""
-                          }`}
+                          className={`whitespace-nowrap ${column.name === targetColumn ? "bg-primary-soft text-on-primary-soft" : ""}`}
                         >
 
                           {column.name}
@@ -1191,8 +1170,7 @@ export default function Page() {
 
           {/* ================= REVIEW FOOTER ================= */}
 
-          <CardFooter className="flex-wrap
-            justify-between gap-3">
+          <CardFooter className="flex-wrap justify-between gap-3">
 
             {/* Back to Configuration Button */}
 

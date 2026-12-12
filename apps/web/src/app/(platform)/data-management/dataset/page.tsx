@@ -1,7 +1,12 @@
 ﻿
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import {
+  useState,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+
 import { useRouter } from "next/navigation";
 import { FileUp } from "lucide-react";
 
@@ -81,6 +86,32 @@ const initialDatasets: Dataset[] = [
   },
 ];
 
+// ================= DATASET STORAGE =================
+
+const DATASET_STORAGE_KEY = "aayuUploadedDatasets";
+
+function subscribeToDatasets(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("aayu-datasets-updated", callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("aayu-datasets-updated", callback);
+  };
+}
+
+function getDatasetSnapshot(): string | null {
+  try {
+    return sessionStorage.getItem(DATASET_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function getServerSnapshot(): string | null {
+  return null;
+}
+
 // ================= QUALITY STATUS COMPONENT =================
 
 function QualityStatus({
@@ -94,19 +125,18 @@ function QualityStatus({
     status === "Good"
       ? "success"
       : status === "Needs Review"
-      ? "warning"
-      : "secondary";
+        ? "warning"
+        : "secondary";
 
   const textColor =
     status === "Good"
       ? "text-on-success-soft"
       : status === "Needs Review"
-      ? "text-on-warning-soft"
-      : "text-ink-muted";
+        ? "text-on-warning-soft"
+        : "text-ink-muted";
 
   return (
     <div className="flex flex-col items-start gap-1.5">
-
       <span className={`text-xs font-medium ${textColor}`}>
         {quality}
       </span>
@@ -114,7 +144,6 @@ function QualityStatus({
       <Badge variant={variant}>
         {status}
       </Badge>
-
     </div>
   );
 }
@@ -122,9 +151,6 @@ function QualityStatus({
 // ================= TABLE COLUMN DEFINITIONS =================
 
 const columns: ColumnDef<Dataset>[] = [
-
-  // ================= DATASET NAME =================
-
   {
     accessorKey: "name",
     header: "Dataset Name",
@@ -136,8 +162,6 @@ const columns: ColumnDef<Dataset>[] = [
       </div>
     ),
   },
-
-  // ================= FILE TYPE =================
 
   {
     accessorKey: "type",
@@ -151,8 +175,6 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
-  // ================= RECORD COUNT =================
-
   {
     accessorKey: "records",
     header: "Records",
@@ -164,8 +186,6 @@ const columns: ColumnDef<Dataset>[] = [
       </span>
     ),
   },
-
-  // ================= FEATURE COUNT =================
 
   {
     accessorKey: "features",
@@ -179,8 +199,6 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
-  // ================= TARGET VARIABLE =================
-
   {
     accessorKey: "target",
     header: "Target",
@@ -193,8 +211,6 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
-  // ================= DATASET VERSION =================
-
   {
     accessorKey: "version",
     header: "Version",
@@ -206,8 +222,6 @@ const columns: ColumnDef<Dataset>[] = [
       </span>
     ),
   },
-
-  // ================= QUALITY STATUS =================
 
   {
     accessorKey: "quality",
@@ -222,8 +236,6 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
-  // ================= PROJECT NAME =================
-
   {
     accessorKey: "project",
     header: "Project",
@@ -236,12 +248,9 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
-  // ================= ACTION BUTTONS =================
-
   {
     id: "actions",
     header: "Actions",
-
     enableSorting: false,
     enableGlobalFilter: false,
 
@@ -250,47 +259,33 @@ const columns: ColumnDef<Dataset>[] = [
 
       return (
         <div className="flex items-center gap-1 whitespace-nowrap">
-
-          {/* Preview Button */}
-
           <Button
             type="button"
             variant="link"
             size="xs"
-            onClick={() =>
-              alert(`Preview: ${dataset.name}`)
-            }
+            onClick={() => alert(`Preview: ${dataset.name}`)}
           >
             Preview
           </Button>
-
-          {/* Analyze Button */}
 
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            onClick={() =>
-              alert(`Analyze: ${dataset.name}`)
-            }
+            onClick={() => alert(`Analyze: ${dataset.name}`)}
           >
             Analyze
           </Button>
-
-          {/* Archive Button */}
 
           <Button
             type="button"
             variant="ghost"
             size="xs"
             className="text-ink-muted hover:text-error"
-            onClick={() =>
-              alert(`Archive: ${dataset.name}`)
-            }
+            onClick={() => alert(`Archive: ${dataset.name}`)}
           >
             Archive
           </Button>
-
         </div>
       );
     },
@@ -300,67 +295,48 @@ const columns: ColumnDef<Dataset>[] = [
 // ================= MAIN PAGE =================
 
 export default function Page() {
-
   const router = useRouter();
 
-  // ================= STATE MANAGEMENT =================
-
-  const [datasets, setDatasets] =
-    useState<Dataset[]>(initialDatasets);
+  // ================= FILTER STATE =================
 
   const [fileType, setFileType] = useState("All");
-
   const [quality, setQuality] = useState("All");
 
   // ================= LOAD UPLOADED DATASETS =================
 
-  useEffect(() => {
-    try {
+  const savedDatasets = useSyncExternalStore(
+    subscribeToDatasets,
+    getDatasetSnapshot,
+    getServerSnapshot
+  );
 
-      const savedDatasets = sessionStorage.getItem(
-        "aayuUploadedDatasets"
-      );
-
-      if (savedDatasets) {
-
-        const uploadedDatasets: Dataset[] =
-          JSON.parse(savedDatasets);
-
-        if (Array.isArray(uploadedDatasets)) {
-
-          setDatasets([
-            ...initialDatasets,
-            ...uploadedDatasets,
-          ]);
-
-        }
-
-      }
-
-    } catch (error) {
-
-      console.error(
-        "Unable to load uploaded datasets:",
-        error
-      );
-
+  const datasets = useMemo<Dataset[]>(() => {
+    if (!savedDatasets) {
+      return initialDatasets;
     }
-  }, []);
+
+    try {
+      const uploadedDatasets: Dataset[] =
+        JSON.parse(savedDatasets);
+
+      return Array.isArray(uploadedDatasets)
+        ? [...initialDatasets, ...uploadedDatasets]
+        : initialDatasets;
+    } catch {
+      return initialDatasets;
+    }
+  }, [savedDatasets]);
 
   // ================= UPLOAD PAGE NAVIGATION =================
 
   const handleUploadClick = () => {
-
     router.push("/data-management/dataset/upload");
-
   };
 
   // ================= DATASET FILTERING =================
 
   const filteredDatasets = useMemo(() => {
-
     return datasets.filter((dataset) => {
-
       const matchesFileType =
         fileType === "All" ||
         dataset.type === fileType;
@@ -370,31 +346,25 @@ export default function Page() {
         dataset.status === quality;
 
       return matchesFileType && matchesQuality;
-
     });
-
   }, [datasets, fileType, quality]);
 
   // ================= RESET FILTERS =================
 
   const handleResetFilters = () => {
-
     setFileType("All");
     setQuality("All");
-
   };
 
   // ================= PAGE UI =================
 
   return (
-    <div className="min-h-screen bg-[#F3F7FA] p-6">
+    <div className="min-h-screen bg-main-bg p-6">
 
       {/* ================= PAGE HEADING ================= */}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-
         <div>
-
           <h1 className="text-2xl font-semibold text-ink">
             Dataset Library
           </h1>
@@ -402,79 +372,49 @@ export default function Page() {
           <p className="mt-1 text-sm text-ink-muted">
             Manage anonymized research datasets, inspect schemas, and launch quality checks.
           </p>
-
         </div>
-
-        {/* ================= UPLOAD DATASET BUTTON ================= */}
 
         <Button
           type="button"
           size="lg"
           onClick={handleUploadClick}
         >
-
           <FileUp data-icon="inline-start" />
-
           Upload Dataset
-
         </Button>
-
       </div>
 
       {/* ================= DATASET LIBRARY CARD ================= */}
 
       <Card className="min-w-0">
-
-        {/* ================= SHARED DATA TABLE ================= */}
-
         <DataTable<Dataset, unknown>
-
           columns={columns}
-
           data={filteredDatasets}
-
           searchable={true}
-
           sortable={false}
-
           pagination={true}
-
           selectable={false}
-
           pageSize={10}
-
           pageSizeOptions={[10, 20, 50, 100]}
-
           searchPlaceholder="Search datasets, targets, projects..."
-
           emptyMessage="No datasets found."
-
           getRowId={(row) => String(row.id)}
-
           toolbarActions={
-
             <>
-
-              {/* ================= FILE TYPE FILTER ================= */}
+              {/* File Type Filter */}
 
               <Select
                 value={fileType}
                 onValueChange={setFileType}
               >
-
                 <SelectTrigger
                   className="w-[150px]"
                   aria-label="Filter by file type"
                 >
-
-                  <SelectValue
-                    placeholder="All File Types"
-                  />
-
+                  <SelectValue placeholder="All File Types" />
                 </SelectTrigger>
 
                 <SelectContent>
-
                   <SelectItem value="All">
                     All File Types
                   </SelectItem>
@@ -486,31 +426,23 @@ export default function Page() {
                   <SelectItem value="XLSX">
                     XLSX
                   </SelectItem>
-
                 </SelectContent>
-
               </Select>
 
-              {/* ================= QUALITY STATUS FILTER ================= */}
+              {/* Quality Status Filter */}
 
               <Select
                 value={quality}
                 onValueChange={setQuality}
               >
-
                 <SelectTrigger
                   className="w-[180px]"
                   aria-label="Filter by quality status"
                 >
-
-                  <SelectValue
-                    placeholder="All Quality Statuses"
-                  />
-
+                  <SelectValue placeholder="All Quality Statuses" />
                 </SelectTrigger>
 
                 <SelectContent>
-
                   <SelectItem value="All">
                     All Quality Statuses
                   </SelectItem>
@@ -526,16 +458,12 @@ export default function Page() {
                   <SelectItem value="Pending">
                     Pending
                   </SelectItem>
-
                 </SelectContent>
-
               </Select>
 
-              {/* ================= RESET FILTER BUTTON ================= */}
+              {/* Reset Filters */}
 
-              {(fileType !== "All" ||
-                quality !== "All") && (
-
+              {(fileType !== "All" || quality !== "All") && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -544,17 +472,11 @@ export default function Page() {
                 >
                   Reset Filters
                 </Button>
-
               )}
-
             </>
-
           }
-
         />
-
       </Card>
-
     </div>
   );
 }

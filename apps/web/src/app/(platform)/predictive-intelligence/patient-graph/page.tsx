@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { GraphNeighbourhoodPreview } from "@/components/patient-graph/GraphNeighbourhoodPreview";
+import { PatientGraphGenerationResults } from "./PatientGraphGenerationResults";
 
 const DATASET_NODE_COUNT = 1994;
 const PREVIEW_CLUSTER_SIZE = 12;
@@ -46,6 +47,7 @@ const weightingOptions = [
 ] as const;
 
 export default function PatientGraphConstructionPage() {
+  const [isGenerated, setIsGenerated] = useState(false);
   const [configurationName, setConfigurationName] = useState(
     "IHD-Cosine-KNN8-v1",
   );
@@ -63,11 +65,34 @@ export default function PatientGraphConstructionPage() {
   const similarityLabel =
     similarityOptions.find((option) => option.value === similarityMeasure)
       ?.short ?? "Cosine";
+  const similarityDisplayLabel =
+    similarityOptions.find((option) => option.value === similarityMeasure)
+      ?.label ?? similarityOptions[0].label;
+  const constructionLabel =
+    constructionOptions.find((option) => option.value === constructionMethod)
+      ?.label ?? constructionOptions[0].label;
+  const edgeWeightingLabel =
+    weightingOptions.find((option) => option.value === edgeWeighting)?.label ??
+    weightingOptions[0].label;
 
   const estimatedEdges = DATASET_NODE_COUNT * neighbourCount;
   const estimatedBuildTime = (estimatedEdges / 3800).toFixed(1);
 
   const nodeFormatter = new Intl.NumberFormat("en-US");
+
+  if (isGenerated) {
+    return (
+      <PatientGraphGenerationResults
+        configurationName={configurationName}
+        similarityLabel={similarityDisplayLabel}
+        constructionLabel={constructionLabel}
+        edgeWeightingLabel={edgeWeightingLabel}
+        neighbourCount={neighbourCount}
+        onEditParameters={() => setIsGenerated(false)}
+        onPatientGraphsClick={() => setIsGenerated(false)}
+      />
+    );
+  }
 
   return (
     <main className="min-h-[calc(100dvh-3rem)] bg-main-bg p-5 md:p-8">
@@ -88,6 +113,7 @@ export default function PatientGraphConstructionPage() {
 
           <Button
             type="button"
+            onClick={() => setIsGenerated(true)}
             className="h-10 gap-2 bg-module-graph px-4 text-white hover:bg-module-graph/90"
           >
             <Sparkles className="size-4" />

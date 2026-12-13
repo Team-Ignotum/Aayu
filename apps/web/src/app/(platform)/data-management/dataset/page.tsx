@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { FileUp } from "lucide-react";
 
 import type { ColumnDef } from "@tanstack/react-table";
@@ -137,6 +138,7 @@ function QualityStatus({
 
   return (
     <div className="flex flex-col items-start gap-1.5">
+
       <span className={`text-xs font-medium ${textColor}`}>
         {quality}
       </span>
@@ -144,6 +146,7 @@ function QualityStatus({
       <Badge variant={variant}>
         {status}
       </Badge>
+
     </div>
   );
 }
@@ -248,6 +251,8 @@ const columns: ColumnDef<Dataset>[] = [
     ),
   },
 
+  // ================= DATASET ACTIONS =================
+
   {
     id: "actions",
     header: "Actions",
@@ -259,14 +264,22 @@ const columns: ColumnDef<Dataset>[] = [
 
       return (
         <div className="flex items-center gap-1 whitespace-nowrap">
+
+          {/* ================= PREVIEW DATASET ================= */}
+
           <Button
-            type="button"
             variant="link"
             size="xs"
-            onClick={() => alert(`Preview: ${dataset.name}`)}
+            asChild
           >
-            Preview
+            <Link
+              href={`/data-management/dataset/preview/${dataset.id}`}
+            >
+              Preview
+            </Link>
           </Button>
+
+          {/* ================= ANALYZE DATASET ================= */}
 
           <Button
             type="button"
@@ -277,6 +290,8 @@ const columns: ColumnDef<Dataset>[] = [
             Analyze
           </Button>
 
+          {/* ================= ARCHIVE DATASET ================= */}
+
           <Button
             type="button"
             variant="ghost"
@@ -286,6 +301,7 @@ const columns: ColumnDef<Dataset>[] = [
           >
             Archive
           </Button>
+
         </div>
       );
     },
@@ -300,6 +316,7 @@ export default function Page() {
   // ================= FILTER STATE =================
 
   const [fileType, setFileType] = useState("All");
+
   const [quality, setQuality] = useState("All");
 
   // ================= LOAD UPLOADED DATASETS =================
@@ -364,7 +381,9 @@ export default function Page() {
       {/* ================= PAGE HEADING ================= */}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+
         <div>
+
           <h1 className="text-2xl font-semibold text-ink">
             Dataset Library
           </h1>
@@ -372,7 +391,10 @@ export default function Page() {
           <p className="mt-1 text-sm text-ink-muted">
             Manage anonymized research datasets, inspect schemas, and launch quality checks.
           </p>
+
         </div>
+
+        {/* ================= UPLOAD DATASET BUTTON ================= */}
 
         <Button
           type="button"
@@ -382,11 +404,13 @@ export default function Page() {
           <FileUp data-icon="inline-start" />
           Upload Dataset
         </Button>
+
       </div>
 
       {/* ================= DATASET LIBRARY CARD ================= */}
 
       <Card className="min-w-0">
+
         <DataTable<Dataset, unknown>
           columns={columns}
           data={filteredDatasets}
@@ -401,12 +425,14 @@ export default function Page() {
           getRowId={(row) => String(row.id)}
           toolbarActions={
             <>
-              {/* File Type Filter */}
+
+              {/* ================= FILE TYPE FILTER ================= */}
 
               <Select
                 value={fileType}
                 onValueChange={setFileType}
               >
+
                 <SelectTrigger
                   className="w-[150px]"
                   aria-label="Filter by file type"
@@ -415,6 +441,7 @@ export default function Page() {
                 </SelectTrigger>
 
                 <SelectContent>
+
                   <SelectItem value="All">
                     All File Types
                   </SelectItem>
@@ -426,15 +453,18 @@ export default function Page() {
                   <SelectItem value="XLSX">
                     XLSX
                   </SelectItem>
+
                 </SelectContent>
+
               </Select>
 
-              {/* Quality Status Filter */}
+              {/* ================= QUALITY STATUS FILTER ================= */}
 
               <Select
                 value={quality}
                 onValueChange={setQuality}
               >
+
                 <SelectTrigger
                   className="w-[180px]"
                   aria-label="Filter by quality status"
@@ -443,6 +473,7 @@ export default function Page() {
                 </SelectTrigger>
 
                 <SelectContent>
+
                   <SelectItem value="All">
                     All Quality Statuses
                   </SelectItem>
@@ -458,12 +489,15 @@ export default function Page() {
                   <SelectItem value="Pending">
                     Pending
                   </SelectItem>
+
                 </SelectContent>
+
               </Select>
 
-              {/* Reset Filters */}
+              {/* ================= RESET FILTERS ================= */}
 
               {(fileType !== "All" || quality !== "All") && (
+
                 <Button
                   type="button"
                   variant="ghost"
@@ -472,11 +506,15 @@ export default function Page() {
                 >
                   Reset Filters
                 </Button>
+
               )}
+
             </>
           }
         />
+
       </Card>
+
     </div>
   );
 }

@@ -64,6 +64,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
+// ================= BREADCRUMB COMPONENT =================
+
+import DatasetBreadcrumbs from "@/components/breadcrumbs/data-management/dataset/DatasetBreadcrumbs";
+
 // ================= DATASET TYPES =================
 
 type DatasetInfo = {
@@ -528,15 +532,19 @@ export default function Page() {
 
       {/* ================= PAGE HEADING ================= */}
 
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">
-          Upload Healthcare Dataset
-        </h1>
+      <div className="space-y-3">
+        <DatasetBreadcrumbs currentPage="Upload Healthcare Dataset" />
 
-        <p className="mt-1 text-sm text-ink-muted">
-          Follow the guided steps to upload, verify privacy,
-          and map your prediction target.
-        </p>
+        <div>
+          <h1 className="text-2xl font-semibold text-ink">
+            Upload Healthcare Dataset
+          </h1>
+
+          <p className="mt-1 text-sm text-ink-muted">
+            Follow the guided steps to upload, verify privacy,
+            and map your prediction target.
+          </p>
+        </div>
       </div>
 
       {/* ================= STEP INDICATOR ================= */}

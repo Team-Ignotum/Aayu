@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   BadgeCheck,
-  Check,
+  BarChart3,
   Clock3,
   Network,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
 import { PatientGraphBreadcrumbs } from "@/components/breadcrumbs/predictive-intelligence/patient-graph/PatientGraphBreadcrumbs";
+import { GraphGenerationJobPanel } from "./GraphGenerationJobPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { demoGraphGenerationPreview } from "@/lib/patient-graph-demo-data";
+import type { GraphGenerationStatus } from "@/types/patient-graph-workflow";
 
 interface PatientGraphGenerationResultsProps {
   configurationName: string;
@@ -34,31 +37,14 @@ interface PatientGraphGenerationResultsProps {
   constructionLabel: string;
   edgeWeightingLabel: string;
   neighbourCount: number;
+  preparedDatasetName: string;
+  preparedDatasetVersion: string;
+  patientCount: number;
+  graphVersion: string;
+  configurationLoadError: string;
   onEditParameters: () => void;
   onPatientGraphsClick: () => void;
 }
-
-const pipelineStages = [
-  {
-    name: "Feature Extraction",
-    output: "9 clinical & lifestyle predictors",
-    duration: "8.42s",
-    status: "Passed",
-  },
-  {
-    name: "Leakage & Integrity Check",
-    output: "Zero target or ID attributes in edges",
-    duration: "0.31s",
-    status: "Verified",
-  },
-];
-
-const similarityBuckets = [
-  { range: "0.6–0.7", percentage: 12 },
-  { range: "0.7–0.8", percentage: 31 },
-  { range: "0.8–0.9", percentage: 39 },
-  { range: "0.9–1.0", percentage: 18 },
-];
 
 const formatNumber = new Intl.NumberFormat("en-US");
 
@@ -68,33 +54,77 @@ export function PatientGraphGenerationResults({
   constructionLabel,
   edgeWeightingLabel,
   neighbourCount,
+  preparedDatasetName,
+  preparedDatasetVersion,
+  patientCount,
+  graphVersion,
+  configurationLoadError,
   onEditParameters,
   onPatientGraphsClick,
 }: PatientGraphGenerationResultsProps) {
-  const [actionNotice, setActionNotice] = useState("");
-  const edgeCount = 1994 * neighbourCount;
+  const [jobStatus, setJobStatus] =
+    useState<GraphGenerationStatus>("completed");
+  const edgeCount = demoGraphGenerationPreview.edgeCount;
+  const progress =
+    jobStatus === "running"
+      ? 56
+      : jobStatus === "completed"
+        ? 100
+        : jobStatus === "failed"
+          ? 42
+          : jobStatus === "cancelled"
+            ? 28
+            : 0;
+  const statusLabel =
+    jobStatus[0].toUpperCase() + jobStatus.slice(1) + " · Demo";
+  const statusVariant =
+    jobStatus === "completed"
+      ? "success"
+      : jobStatus === "failed"
+        ? "error"
+        : jobStatus === "running"
+          ? "graph"
+          : jobStatus === "cancelled"
+            ? "warning"
+            : "info";
+  const stageStatus =
+    jobStatus === "completed"
+      ? "Complete · Demo"
+      : jobStatus === "running"
+        ? "Running · Demo"
+        : jobStatus === "queued"
+          ? "Queued · Demo"
+        : jobStatus === "failed"
+          ? "Failed · Demo"
+          : jobStatus === "cancelled"
+            ? "Cancelled · Demo"
+            : "Not run · Demo";
   const stages = [
-    pipelineStages[0],
     {
-      name: `${similarityLabel} Matrix`,
-      output: "3,976,036 pairwise scores",
-      duration: "2.31s",
-      status: "Passed",
+      name: "Prepared Dataset Metadata",
+      output: `${preparedDatasetName} · ${preparedDatasetVersion}`,
+      duration: "Demo",
+      status: stageStatus,
+    },
+    {
+      name: `${similarityLabel} Preview`,
+      output: "No similarity calculations are performed",
+      duration: "—",
+      status: stageStatus,
     },
     {
       name: constructionLabel,
-      output: `${formatNumber.format(edgeCount)} ${edgeWeightingLabel.toLowerCase()} edges retained`,
-      duration: "1.14s",
-      status: "Passed",
+      output: `${formatNumber.format(edgeCount)} illustrative edges`,
+      duration: "—",
+      status: stageStatus,
     },
-    pipelineStages[1],
+    {
+      name: "Privacy and Integrity",
+      output: "Backend validation not connected",
+      duration: "—",
+      status: "Not verified",
+    },
   ];
-  const unavailableAction = (action: string) => {
-    setActionNotice(
-      `${action} is not available yet. These are illustrative demo results; graph generation and exploration are not connected to a service.`,
-    );
-  };
-
   return (
     <main className="min-h-[calc(100dvh-3rem)] bg-main-bg p-5 md:p-8">
       <div className="mx-auto max-w-[1440px] space-y-5">
@@ -122,12 +152,13 @@ export function PatientGraphGenerationResults({
               Edit Parameters
             </Button>
             <Button
-              type="button"
-              onClick={() => unavailableAction("Patient Graph Explorer")}
+              asChild
               className="bg-module-graph text-white"
             >
-              <Network className="size-4" />
-              Patient Graph Explorer
+              <Link href="/predictive-intelligence/patient-graph/generate/analysis">
+                <BarChart3 className="size-4" />
+                Graph Analyzer
+              </Link>
             </Button>
           </div>
         </header>
@@ -144,24 +175,27 @@ export function PatientGraphGenerationResults({
                     <h2 className="truncate text-sm font-semibold text-ink">
                       {configurationName}
                     </h2>
-                    <Badge variant="success">
-                      <Check aria-hidden="true" />
-                      Generated (Demo)
+                    <Badge variant={statusVariant}>
+                      {statusLabel}
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs text-ink-secondary">
-                    Source: IHD Lifestyle &amp; Symptom (1,994 patients) ·{" "}
-                    {similarityLabel} · {constructionLabel} (k = {neighbourCount})
+                    Source: {preparedDatasetName} ({preparedDatasetVersion}) ·{" "}
+                    {formatNumber.format(patientCount)} demo records ·{" "}
+                    {similarityLabel} · {constructionLabel}
+                    {" · "}
+                    {edgeWeightingLabel}
+                    {neighbourCount > 0 ? ` (k = ${neighbourCount})` : ""}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-4 text-xs text-ink-secondary">
                 <span>
-                  Build Time: <strong className="text-ink">4.18s</strong>
+                  Demo Version: <strong className="text-ink">{graphVersion}</strong>
                 </span>
                 <span>
-                  Progress: <strong className="text-module-graph">100%</strong>
+                  Progress: <strong className="text-module-graph">{progress}%</strong>
                 </span>
               </div>
             </div>
@@ -171,21 +205,29 @@ export function PatientGraphGenerationResults({
               aria-label="Graph generation demo progress"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={100}
+              aria-valuenow={progress}
               className="h-2 overflow-hidden rounded-full bg-module-graph-soft"
             >
-              <div className="h-full w-full rounded-full bg-module-graph" />
+              <div
+                className="h-full rounded-full bg-module-graph transition-[width]"
+                style={{ width: `${progress}%` }}
+              />
             </div>
 
             <ol className="grid gap-2 text-xs text-ink-secondary sm:grid-cols-2 xl:grid-cols-4">
               {[
-                "Feature Matrix Normalized",
-                "Pairwise Cosine Computed",
-                `KNN Edges Pruned (k=${neighbourCount})`,
-                "Privacy Guard Verified",
+                "Prepared dataset selected",
+                `${similarityLabel} preview selected`,
+                `${constructionLabel} options reviewed`,
+                "Privacy checks not verified",
               ].map((step, index) => (
                 <li key={step} className="flex items-center gap-2">
-                  <BadgeCheck className="size-4 shrink-0 text-success" />
+                  <BadgeCheck
+                    className={`size-4 shrink-0 ${
+                      index === 3 ? "text-warning" : "text-info"
+                    }`}
+                    aria-hidden="true"
+                  />
                   <span>
                     {index + 1}. {step}
                   </span>
@@ -197,33 +239,40 @@ export function PatientGraphGenerationResults({
 
         <p className="rounded-md border border-info/20 bg-info-soft px-3 py-2 text-xs text-on-info-soft">
           Demonstration results only. This page is not connected to a graph
-          generation service; all generated metrics shown here are illustrative.
+          generation service; all metrics and status updates are illustrative.
+          No graph was generated or saved.
         </p>
 
+        {configurationLoadError && (
+          <p role="alert" className="text-xs text-error">
+            {configurationLoadError}
+          </p>
+        )}
+
         <section
-          aria-label="Generated graph summary"
+          aria-label="Illustrative graph summary"
           className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
           <MetricCard
             label="Total Patient Nodes"
-            value="1,994"
-            detail="100% anonymized records"
+            value={formatNumber.format(patientCount)}
+            detail="Synthetic demo dataset"
           />
           <MetricCard
-            label="Generated Edges"
+            label="Illustrative Edge Count"
             value={formatNumber.format(edgeCount)}
-            detail={`Avg. node degree: ${neighbourCount.toFixed(1)}`}
+            detail="Not calculated from the selected configuration"
           />
           <MetricCard
-            label="Mean Edge Similarity"
+            label="Demo Mean Similarity"
             value="0.814"
-            detail="Range: 0.62 – 0.96"
+            detail="Illustrative only · not calculated"
             emphasis
           />
           <MetricCard
-            label="Connected Components"
+            label="Demo Components"
             value="3"
-            detail="Largest cluster: 1,982 nodes"
+            detail="Illustrative only · not calculated"
           />
         </section>
 
@@ -255,7 +304,17 @@ export function PatientGraphGenerationResults({
                         {stage.duration}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="success">{stage.status}</Badge>
+                        <Badge
+                          variant={
+                            stage.status === "Not verified"
+                              ? "warning"
+                              : jobStatus === "failed"
+                                ? "error"
+                                : "info"
+                          }
+                        >
+                          {stage.status}
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -266,12 +325,10 @@ export function PatientGraphGenerationResults({
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" />
                 <p className="text-xs leading-4">
                   <span className="font-semibold">
-                    Leakage &amp; Privacy Guard Passed:
+                    Privacy and leakage checks are not verified:
                   </span>{" "}
-                  Target labels (<span className="font-mono">ihd_status</span>)
-                  and patient identifiers (
-                  <span className="font-mono">patient_ref</span>) were excluded
-                  during similarity computation.
+                  the screen excludes target metadata from selected feature
+                  lists, but no backend graph validation has run.
                 </p>
               </div>
             </CardContent>
@@ -281,8 +338,7 @@ export function PatientGraphGenerationResults({
             <CardHeader>
               <CardTitle>Edge Similarity Distribution</CardTitle>
               <p className="text-xs text-ink-secondary">
-                Distribution of {formatNumber.format(edgeCount)} retained KNN
-                edge weights
+                Illustrative distribution; no edge weights were calculated
               </p>
             </CardHeader>
 
@@ -292,7 +348,7 @@ export function PatientGraphGenerationResults({
                 aria-label="Edge similarity distribution: 12 percent from 0.6 to 0.7, 31 percent from 0.7 to 0.8, 39 percent from 0.8 to 0.9, and 18 percent from 0.9 to 1.0"
                 className="flex h-48 items-end justify-around gap-4 rounded-lg border border-border-subtle bg-surface-secondary px-5 pb-8 pt-5"
               >
-                {similarityBuckets.map((bucket, index) => (
+                {demoGraphGenerationPreview.similarityBuckets.map((bucket, index) => (
                   <div
                     key={bucket.range}
                     className="flex h-full flex-1 flex-col items-center justify-end gap-1"
@@ -316,38 +372,24 @@ export function PatientGraphGenerationResults({
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-ink-secondary">
                 <span className="flex items-center gap-1.5">
                   <Clock3 className="size-3.5" />
-                  Ready for interactive inspection
+                  {jobStatus === "completed"
+                    ? "Demo preview complete"
+                    : `Demo job ${jobStatus}`}
                 </span>
                 <span className="font-mono">
-                  1,994 nodes · {formatNumber.format(edgeCount)} edges
+                  {formatNumber.format(patientCount)} demo nodes ·{" "}
+                  {formatNumber.format(edgeCount)} illustrative edges
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  onClick={() => unavailableAction("Patient Graph Explorer")}
-                  className="bg-module-graph text-white"
-                >
-                  <Sparkles className="size-4" />
-                  Patient Graph Explorer
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => unavailableAction("Graph Analysis")}
-                >
-                  Graph Analysis
-                </Button>
-              </div>
-              {actionNotice && (
-                <p role="status" className="text-xs text-ink-secondary">
-                  {actionNotice}
-                </p>
-              )}
             </CardContent>
           </Card>
         </div>
+
+        <GraphGenerationJobPanel
+          status={jobStatus}
+          onStatusChange={setJobStatus}
+        />
       </div>
     </main>
   );

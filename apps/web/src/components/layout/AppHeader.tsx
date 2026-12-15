@@ -26,10 +26,27 @@ export function AppHeader() {
     .flatMap((section) => section.items)
     .filter((item) => item.label !== "AI Assistant");
 
+  const patientGraphRouteTitles: Record<string, string> = {
+    "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
+      "Trained Model Registration",
+    "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
+      "GNN Training Monitor",
+    "/predictive-intelligence/patient-graph/generate/analysis/explorer":
+      "Patient Graph Explorer",
+    "/predictive-intelligence/patient-graph/generate/analysis":
+      "Graph Analysis",
+    "/predictive-intelligence/patient-graph/generate/analysis/configure":
+      "GNN Model Configuration",
+    "/predictive-intelligence/patient-graph/explorer": "Patient Graph Explorer",
+    "/predictive-intelligence/patient-graph/generate": "Generate Patient Graphs",
+  };
   const activeTitle =
+    patientGraphRouteTitles[pathname] ??
     workspacePages.find(
-      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-    )?.label ?? "Overview";
+      (item) =>
+        pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )?.label ??
+    "Overview";
 
   return (
     <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center border-b border-border-subtle bg-surface px-2 md:px-3">

@@ -186,12 +186,12 @@ export default async function ModelDetailsPage({
           </div>
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" asChild>
-              <Link href={`/result-utilization/predictions?model=${model.experiment}`}>
+              <Link href={`/result-utilization/predictions/batch?model=${model.experiment}`}>
                 Batch Predict
               </Link>
             </Button>
             <Button asChild>
-              <Link href={`/result-utilization/predictions?model=${model.experiment}`}>
+              <Link href={`/result-utilization/predictions/individual?model=${model.experiment}`}>
                 Individual Predict
               </Link>
             </Button>

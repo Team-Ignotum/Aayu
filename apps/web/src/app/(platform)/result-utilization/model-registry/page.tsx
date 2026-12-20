@@ -104,7 +104,7 @@ export default function ModelRegistryPage() {
             </p>
           </div>
           <Button className="shrink-0 self-start sm:self-auto" asChild>
-            <Link href="/result-utilization/predictions">
+            <Link href="/result-utilization/predictions/individual">
               Run Individual Prediction
             </Link>
           </Button>
@@ -229,11 +229,11 @@ export default function ModelRegistryPage() {
                         </Button>
                         {model.status === "Archived" ? (
                           <Button variant="outline" size="sm" asChild>
-                            <Link href="/result-utilization/predictions">Batch</Link>
+                            <Link href="/result-utilization/predictions/batch">Batch</Link>
                           </Button>
                         ) : (
                           <Button variant="secondary" size="sm" asChild>
-                            <Link href="/result-utilization/predictions">Predict</Link>
+                            <Link href="/result-utilization/predictions/individual">Predict</Link>
                           </Button>
                         )}
                       </div>

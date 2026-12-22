@@ -51,15 +51,31 @@ export function AppHeader() {
     .flatMap((section) => section.items)
     .filter((item) => item.label !== "AI Assistant");
 
-  const activeTitle = pathname.endsWith("/model-evaluation/detailed-analysis")
-    ? "Detailed Model Analysis"
-    : pathname.endsWith("/model-evaluation/model-comparison/statistical-analysis")
-      ? "Statistical Analysis"
-    : pathname.endsWith("/model-evaluation/model-comparison")
-      ? "Model Comparison"
-      : workspacePages.find(
-      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-    )?.label ?? "Overview";
+  const activeTitle = pathname.endsWith(
+    "/predictive-intelligence/model-training/monitor",
+  )
+    ? "Training Monitor"
+    : pathname.endsWith(
+        "/predictive-intelligence/model-training/optimization",
+      )
+      ? "Hyperparameter Optimization"
+      : pathname.endsWith(
+          "/predictive-intelligence/model-training/configuration",
+        )
+        ? "Training Configuration"
+        : pathname.endsWith("/model-evaluation/detailed-analysis")
+          ? "Detailed Model Analysis"
+          : pathname.endsWith(
+              "/model-evaluation/model-comparison/statistical-analysis",
+            )
+            ? "Statistical Analysis"
+            : pathname.endsWith("/model-evaluation/model-comparison")
+              ? "Model Comparison"
+              : workspacePages.find(
+                  (item) =>
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`),
+                )?.label ?? "Overview";
 
   return (
     <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center border-b border-border-subtle bg-surface px-2 md:px-3">

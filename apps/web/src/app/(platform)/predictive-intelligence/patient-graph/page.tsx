@@ -1,66 +1,69 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Network, ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PreparedDatasetPanel } from "./PreparedDatasetPanel";
+import { GraphLearningSettings } from "./GraphLearningSettings";
+import { GraphConfigurationSummary } from "./GraphConfigurationSummary";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  constructionOptions,
+  GraphParameterForm,
+  similarityOptions,
+  weightingOptions,
+} from "./GraphParameterForm";
+import { PrivacyLeakagePanel } from "./PrivacyLeakagePanel";
+import { demoPreparedDataset } from "@/lib/patient-graph-demo-data";
+import {
+  PATIENT_GRAPH_CONFIGURATION_KEY,
+  PATIENT_GRAPH_CONFIGURATION_UPDATED,
+} from "@/lib/patient-graph-configuration-store";
+import type {
+  EdgeWeighting,
+  GraphConstructionMethod,
+  GraphLearningSettingsDraft,
+  PatientGraphConfigurationDraft,
+  SimilarityMeasure,
+} from "@/types/patient-graph-workflow";
 import { GraphNeighbourhoodPreview } from "@/components/patient-graph/GraphNeighbourhoodPreview";
-import { PatientGraphGenerationResults } from "./PatientGraphGenerationResults";
 
-const DATASET_NODE_COUNT = 1994;
 const PREVIEW_CLUSTER_SIZE = 12;
 
-const similarityOptions = [
-  {
-    value: "cosine",
-    label: "Cosine Similarity (Recommended)",
-    short: "Cosine",
-  },
-  { value: "euclidean", label: "Euclidean Distance", short: "Euclidean" },
-  {
-    value: "gower",
-    label: "Gower Similarity (Mixed Types)",
-    short: "Gower",
-  },
-] as const;
-
-const constructionOptions = [
-  { value: "knn", label: "K-Nearest-Neighbour (KNN)" },
-  { value: "mutual-knn", label: "Mutual KNN Graph" },
-  { value: "threshold", label: "Threshold-Based Graph" },
-] as const;
-
-const weightingOptions = [
-  { value: "weighted", label: "Weighted by Similarity Score" },
-  { value: "unweighted", label: "Unweighted (Binary)" },
-] as const;
-
 export default function PatientGraphConstructionPage() {
-  const [isGenerated, setIsGenerated] = useState(false);
+  const router = useRouter();
   const [configurationName, setConfigurationName] = useState(
-    "IHD-Cosine-KNN8-v1",
+    "Patient Similarity Graph",
   );
-  const [dataset, setDataset] = useState("ihd-lifestyle-symptom");
-  const [similarityMeasure, setSimilarityMeasure] = useState("cosine");
-  const [constructionMethod, setConstructionMethod] = useState("knn");
+  const [similarityMeasure, setSimilarityMeasure] =
+    useState<SimilarityMeasure>("cosine");
+  const [constructionMethod, setConstructionMethod] =
+    useState<GraphConstructionMethod>("knn");
   const [neighbourInput, setNeighbourInput] = useState("8");
-  const [edgeWeighting, setEdgeWeighting] = useState("weighted");
-
-  const neighbourCount = Math.max(
-    1,
-    Math.min(50, Number(neighbourInput) || 1),
+  const [edgeWeighting, setEdgeWeighting] = useState<EdgeWeighting>("weighted");
+  const [directedness, setDirectedness] = useState<"directed" | "undirected">(
+    "undirected",
   );
+  const [symmetrization, setSymmetrization] = useState<"union" | "mutual">(
+    "union",
+  );
+  const [selfLoops, setSelfLoops] = useState(false);
+  const [minimumSimilarity, setMinimumSimilarity] = useState("0.72");
+  const [learning, setLearning] = useState<GraphLearningSettingsDraft>({
+    strategy: "transductive",
+    splits: { train: "70", validation: "15", test: "15" },
+    randomSeed: "42",
+  });
+  const [selectedFeatures, setSelectedFeatures] = useState(
+    demoPreparedDataset.predictorFeatures.map((feature) => feature.name),
+  );
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [storageError, setStorageError] = useState("");
+
+  const neighbourCount = Number(neighbourInput);
 
   const similarityLabel =
     similarityOptions.find((option) => option.value === similarityMeasure)
@@ -75,30 +78,127 @@ export default function PatientGraphConstructionPage() {
     weightingOptions.find((option) => option.value === edgeWeighting)?.label ??
     weightingOptions[0].label;
 
-  const estimatedEdges = DATASET_NODE_COUNT * neighbourCount;
-  const estimatedBuildTime = (estimatedEdges / 3800).toFixed(1);
-
-  const nodeFormatter = new Intl.NumberFormat("en-US");
-
-  if (isGenerated) {
-    return (
-      <PatientGraphGenerationResults
-        configurationName={configurationName}
-        similarityLabel={similarityDisplayLabel}
-        constructionLabel={constructionLabel}
-        edgeWeightingLabel={edgeWeightingLabel}
-        neighbourCount={neighbourCount}
-        onEditParameters={() => setIsGenerated(false)}
-        onPatientGraphsClick={() => setIsGenerated(false)}
-      />
+  const handleGenerate = () => {
+    const errors: string[] = [];
+    if (!configurationName.trim()) errors.push("Enter a graph configuration name.");
+    if (selectedFeatures.length === 0) {
+      errors.push("Select at least one predictor feature.");
+    }
+    const excludedColumns = new Set([
+      demoPreparedDataset.targetColumn,
+      ...demoPreparedDataset.identifierColumns,
+    ]);
+    if (selectedFeatures.some((feature) => excludedColumns.has(feature))) {
+      errors.push("Target and identifier columns cannot be selected as predictors.");
+    }
+    const availableFeatures = new Set(
+      demoPreparedDataset.predictorFeatures.map((feature) => feature.name),
     );
-  }
+    if (selectedFeatures.some((feature) => !availableFeatures.has(feature))) {
+      errors.push("Selected features must exist in the prepared dataset.");
+    }
+    if (
+      constructionMethod !== "threshold" &&
+      (!Number.isInteger(neighbourCount) ||
+        neighbourCount < 1 ||
+        neighbourCount >= demoPreparedDataset.recordCount)
+    ) {
+      errors.push("K must be a positive integer smaller than the record count.");
+    }
+
+    const splitValues = [
+      Number(learning.splits.train),
+      Number(learning.splits.validation),
+      Number(learning.splits.test),
+    ];
+    if (
+      splitValues.some((value) => !Number.isFinite(value) || value <= 0) ||
+      Math.abs(splitValues.reduce((sum, value) => sum + value, 0) - 100) >
+        0.000001
+    ) {
+      errors.push("Train, validation, and test splits must sum to 100%.");
+    }
+
+    const seed = Number(learning.randomSeed);
+    if (
+      learning.randomSeed.trim() === "" ||
+      !Number.isInteger(seed) ||
+      seed < 0 ||
+      seed > 4294967295
+    ) {
+      errors.push("Random seed must be an integer from 0 to 4,294,967,295.");
+    }
+
+    if (constructionMethod === "threshold") {
+      const threshold = Number(minimumSimilarity);
+      if (
+        minimumSimilarity.trim() === "" ||
+        !Number.isFinite(threshold) ||
+        threshold < 0 ||
+        threshold > 1
+      ) {
+        errors.push("Minimum similarity threshold must be between 0 and 1.");
+      }
+    }
+
+    setValidationErrors(errors);
+    setStorageError("");
+    if (errors.length > 0) return;
+
+    const graphConfiguration: PatientGraphConfigurationDraft = {
+      configuration: {
+        name: configurationName.trim(),
+        preparedDatasetId: demoPreparedDataset.id,
+        similarityMeasure,
+        constructionMethod,
+        neighbours:
+          constructionMethod === "threshold" ? 0 : neighbourCount,
+        edgeWeighting,
+        directedness,
+        symmetrization,
+        selfLoops,
+        minimumSimilarity:
+          constructionMethod === "threshold"
+            ? Number(minimumSimilarity)
+            : undefined,
+        learningStrategy: learning.strategy,
+        splits: {
+          train: Number(learning.splits.train),
+          validation: Number(learning.splits.validation),
+          test: Number(learning.splits.test),
+        },
+        randomSeed: Number(learning.randomSeed),
+      },
+      preparedDataset: {
+        id: demoPreparedDataset.id,
+        name: demoPreparedDataset.name,
+        version: demoPreparedDataset.version,
+        recordCount: demoPreparedDataset.recordCount,
+        targetColumn: demoPreparedDataset.targetColumn,
+        identifierColumns: demoPreparedDataset.identifierColumns,
+        predictorFeatures: demoPreparedDataset.predictorFeatures,
+      },
+      selectedFeatures,
+      isDemonstration: true,
+    };
+
+    try {
+      sessionStorage.setItem(
+        PATIENT_GRAPH_CONFIGURATION_KEY,
+        JSON.stringify(graphConfiguration),
+      );
+      window.dispatchEvent(new Event(PATIENT_GRAPH_CONFIGURATION_UPDATED));
+      router.push("/predictive-intelligence/patient-graph/generate");
+    } catch {
+      setStorageError(
+        "The demo configuration could not be saved in this browser session.",
+      );
+    }
+  };
 
   return (
     <main className="min-h-[calc(100dvh-3rem)] bg-main-bg p-5 md:p-8">
       <div className="mx-auto max-w-[1440px] space-y-5">
-        {/* PAGE HEADER */}
-
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.4px] text-ink">
@@ -106,182 +206,48 @@ export default function PatientGraphConstructionPage() {
             </h1>
 
             <p className="max-w-2xl text-sm leading-5 text-ink-secondary">
-              Connect patient records by shared lifestyle and symptom profiles
-              to enable graph-based learning.
+              Review synthetic prepared-dataset metadata and configure a
+              frontend-only patient graph demonstration.
             </p>
           </div>
 
           <Button
             type="button"
-            onClick={() => setIsGenerated(true)}
+            onClick={handleGenerate}
             className="h-10 gap-2 bg-module-graph px-4 text-white hover:bg-module-graph/90"
           >
             <Sparkles className="size-4" />
-            Generate Patient Graph
+            Continue to Demo Generation
           </Button>
         </header>
 
-        {/* LEAKAGE AND PRIVACY GUARD */}
+        <PrivacyLeakagePanel />
+        <PreparedDatasetPanel
+          selectedFeatures={selectedFeatures}
+          onSelectedFeaturesChange={setSelectedFeatures}
+        />
 
-        <div className="flex items-start gap-3 rounded-lg border border-module-graph/20 bg-module-graph-soft p-4 text-on-module-graph-soft">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0" />
-
-          <p className="text-sm leading-5">
-            <span className="font-semibold">Leakage &amp; Privacy Guard:</span>{" "}
-            Target labels (<span className="font-mono">ihd_status</span>) and
-            patient identifiers (<span className="font-mono">patient_ref</span>)
-            are strictly excluded from similarity calculations. Only the 9
-            selected predictor features are used.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-          {/* GRAPH PARAMETERS */}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Graph Parameters</CardTitle>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="graph-configuration-name">
-                  Graph Configuration Name
-                </Label>
-
-                <Input
-                  id="graph-configuration-name"
-                  value={configurationName}
-                  onChange={(event) =>
-                    setConfigurationName(event.target.value)
-                  }
-                  placeholder="Enter configuration name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="source-dataset">Source Dataset</Label>
-
-                <Select value={dataset} onValueChange={setDataset}>
-                  <SelectTrigger id="source-dataset" className="w-full">
-                    <SelectValue placeholder="Select a dataset" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value="ihd-lifestyle-symptom">
-                      IHD Lifestyle &amp; Symptom (
-                      {nodeFormatter.format(DATASET_NODE_COUNT)} nodes)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="similarity-measure">Similarity Measure</Label>
-
-                <Select
-                  value={similarityMeasure}
-                  onValueChange={setSimilarityMeasure}
-                >
-                  <SelectTrigger id="similarity-measure" className="w-full">
-                    <SelectValue placeholder="Select a similarity measure" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {similarityOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="construction-method">
-                  Construction Method
-                </Label>
-
-                <Select
-                  value={constructionMethod}
-                  onValueChange={setConstructionMethod}
-                >
-                  <SelectTrigger id="construction-method" className="w-full">
-                    <SelectValue placeholder="Select a construction method" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {constructionOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="neighbourhood-size">
-                  Neighbourhood Size (k)
-                </Label>
-
-                <Input
-                  id="neighbourhood-size"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={50}
-                  value={neighbourInput}
-                  onChange={(event) =>
-                    setNeighbourInput(
-                      event.target.value.replace(/\D/g, "").slice(0, 2),
-                    )
-                  }
-                />
-
-                <p className="text-xs leading-4 text-ink-muted">
-                  Number of nearest neighbours connected to each patient node.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edge-weighting">Edge Weighting</Label>
-
-                <Select
-                  value={edgeWeighting}
-                  onValueChange={setEdgeWeighting}
-                >
-                  <SelectTrigger id="edge-weighting" className="w-full">
-                    <SelectValue placeholder="Select an edge weighting" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {weightingOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2 border-t border-border-subtle pt-4 text-xs leading-5 text-ink-secondary">
-                <p>
-                  <span className="font-semibold text-ink">Patient Nodes:</span>{" "}
-                  Each node represents one anonymized patient record (n ={" "}
-                  {nodeFormatter.format(DATASET_NODE_COUNT)}).
-                </p>
-
-                <p>
-                  <span className="font-semibold text-ink">Graph Edges:</span>{" "}
-                  Links connect patients with the closest symptom &amp;
-                  lifestyle profiles.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* SAMPLED NEIGHBOURHOOD PREVIEW */}
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <GraphParameterForm
+            configurationName={configurationName}
+            onConfigurationNameChange={setConfigurationName}
+            similarityMeasure={similarityMeasure}
+            onSimilarityMeasureChange={setSimilarityMeasure}
+            constructionMethod={constructionMethod}
+            onConstructionMethodChange={setConstructionMethod}
+            neighbourInput={neighbourInput}
+            onNeighbourInputChange={setNeighbourInput}
+            edgeWeighting={edgeWeighting}
+            onEdgeWeightingChange={setEdgeWeighting}
+            directedness={directedness}
+            onDirectednessChange={setDirectedness}
+            symmetrization={symmetrization}
+            onSymmetrizationChange={setSymmetrization}
+            minimumSimilarity={minimumSimilarity}
+            onMinimumSimilarityChange={setMinimumSimilarity}
+            selfLoops={selfLoops}
+            onSelfLoopsChange={setSelfLoops}
+          />
 
           <Card>
             <CardHeader>
@@ -290,8 +256,8 @@ export default function PatientGraphConstructionPage() {
                   <CardTitle>Sampled Neighbourhood Preview</CardTitle>
 
                   <p className="text-sm text-ink-secondary">
-                    Previewing {PREVIEW_CLUSTER_SIZE}-node local cluster (k ={" "}
-                    {neighbourCount}, {similarityLabel})
+                    Illustrative {PREVIEW_CLUSTER_SIZE}-node layout (k ={" "}
+                    {neighbourCount || "—"}, {similarityLabel})
                   </p>
                 </div>
 
@@ -307,32 +273,67 @@ export default function PatientGraphConstructionPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-md border border-border-subtle bg-surface-secondary p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-ink-muted">
-                    <Network className="size-3.5" />
-                    Est. Edges
-                  </div>
-
-                  <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
-                    ~{nodeFormatter.format(estimatedEdges)}
-                  </p>
-                </div>
-
-                <div className="rounded-md border border-border-subtle bg-surface-secondary p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-ink-muted">
-                    <Clock className="size-3.5" />
-                    Est. Build Time
-                  </div>
-
-                  <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
-                    ~{estimatedBuildTime}s
-                  </p>
-                </div>
-              </div>
+              <p className="text-xs leading-4 text-ink-muted">
+                Preview geometry is not computed from this dataset or
+                configuration. No estimate or graph calculation is available.
+              </p>
             </CardContent>
           </Card>
         </div>
+
+        <GraphLearningSettings
+          value={learning}
+          onChange={setLearning}
+        />
+
+        <GraphConfigurationSummary
+          configurationName={configurationName}
+          selectedFeatures={selectedFeatures}
+          similarityDisplayLabel={similarityDisplayLabel}
+          constructionLabel={constructionLabel}
+          constructionMethod={constructionMethod}
+          neighbourInput={neighbourInput}
+          edgeWeightingLabel={edgeWeightingLabel}
+          directedness={directedness}
+          symmetrization={symmetrization}
+          selfLoops={selfLoops}
+          learning={learning}
+        />
+        {validationErrors.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-lg border border-error/20 bg-error-soft p-4 text-on-error-soft"
+          >
+            <p className="text-sm font-semibold">
+              Fix these settings before continuing:
+            </p>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-xs">
+              {validationErrors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {storageError && (
+          <p role="alert" className="text-xs text-error">
+            {storageError}
+          </p>
+        )}
+
+        <footer className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-xs text-ink-muted">
+            <ShieldCheck className="size-4 text-success" aria-hidden="true" />
+            Demo target labels and identifiers are not selected as predictors;
+            backend isolation is not yet verified.
+          </p>
+          <Button
+            type="button"
+            onClick={handleGenerate}
+            className="bg-module-graph text-white"
+          >
+            Continue to Demo Generation
+          </Button>
+        </footer>
       </div>
     </main>
   );

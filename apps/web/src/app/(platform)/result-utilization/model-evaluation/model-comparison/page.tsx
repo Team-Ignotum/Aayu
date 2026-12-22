@@ -72,7 +72,7 @@ export default function ModelComparisonPage() {
 
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-[28px] leading-[34px] font-semibold text-ink">
+            <h1 className="text-[28px] leading-8.5 font-semibold text-ink">
               Conventional ML vs. Graph Model Comparison
             </h1>
             <p className="mt-1 text-sm leading-5 text-ink-secondary">
@@ -89,7 +89,7 @@ export default function ModelComparisonPage() {
         </header>
 
         <Card className="gap-0 p-0">
-          <Table className="min-w-[900px]">
+          <Table className="min-w-225">
             <TableHeader>
               <TableRow>
                 <TableHead>Model</TableHead>
@@ -126,7 +126,7 @@ export default function ModelComparisonPage() {
         </Card>
 
         <Card className="gap-2 p-5">
-          <h2 className="text-[15px] leading-[22px] font-semibold text-ink">
+          <h2 className="text-[15px] leading-5.5 font-semibold text-ink">
             Understanding Model Trade-Offs
           </h2>
           <p className="text-sm leading-5 text-ink-secondary">

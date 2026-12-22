@@ -51,31 +51,38 @@ export function AppHeader() {
     .flatMap((section) => section.items)
     .filter((item) => item.label !== "AI Assistant");
 
-  const activeTitle = pathname.endsWith(
-    "/predictive-intelligence/model-training/monitor",
-  )
-    ? "Training Monitor"
-    : pathname.endsWith(
-        "/predictive-intelligence/model-training/optimization",
-      )
-      ? "Hyperparameter Optimization"
-      : pathname.endsWith(
-          "/predictive-intelligence/model-training/configuration",
-        )
-        ? "Training Configuration"
-        : pathname.endsWith("/model-evaluation/detailed-analysis")
-          ? "Detailed Model Analysis"
-          : pathname.endsWith(
-              "/model-evaluation/model-comparison/statistical-analysis",
-            )
-            ? "Statistical Analysis"
-            : pathname.endsWith("/model-evaluation/model-comparison")
-              ? "Model Comparison"
-              : workspacePages.find(
-                  (item) =>
-                    pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`),
-                )?.label ?? "Overview";
+  const routeTitles: Record<string, string> = {
+    "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
+      "Trained Model Registration",
+    "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
+      "GNN Training Monitor",
+    "/predictive-intelligence/patient-graph/generate/analysis/explorer":
+      "Patient Graph Explorer",
+    "/predictive-intelligence/patient-graph/generate/analysis/configure":
+      "GNN Model Configuration",
+    "/predictive-intelligence/patient-graph/generate/analysis":
+      "Graph Analysis",
+    "/predictive-intelligence/patient-graph/explorer":
+      "Patient Graph Explorer",
+    "/predictive-intelligence/patient-graph/generate":
+      "Generate Patient Graphs",
+    "/predictive-intelligence/model-training/monitor": "Training Monitor",
+    "/predictive-intelligence/model-training/optimization":
+      "Hyperparameter Optimization",
+    "/predictive-intelligence/model-training/configuration":
+      "Training Configuration",
+    "/model-evaluation/detailed-analysis": "Detailed Model Analysis",
+    "/model-evaluation/model-comparison/statistical-analysis":
+      "Statistical Analysis",
+    "/model-evaluation/model-comparison": "Model Comparison",
+  };
+  const activeTitle =
+    routeTitles[pathname] ??
+    workspacePages.find(
+      (item) =>
+        pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )?.label ??
+    "Overview";
 
   return (
     <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center border-b border-border-subtle bg-surface px-2 md:px-3">

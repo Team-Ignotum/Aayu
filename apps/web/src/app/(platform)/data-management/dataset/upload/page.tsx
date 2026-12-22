@@ -21,6 +21,11 @@ import {
 } from "lucide-react";
 
 import * as XLSX from "xlsx";
+import {
+  detectPotentialIdentifierColumns,
+  detectPotentialTargetColumns,
+  profileDatasetColumns,
+} from "@/lib/patient-graph-dataset";
 
 // ================= SHARED UI COMPONENTS =================
 
@@ -77,6 +82,8 @@ type DatasetInfo = {
   records: number;
   columns: string[];
   identifiers: string[];
+  targetCandidates: string[];
+  columnProfiles: ReturnType<typeof profileDatasetColumns>;
   previewRows: unknown[][];
 };
 
@@ -243,62 +250,13 @@ export default function Page() {
       const dataRows = validRows.slice(1);
 
       const recordCount = dataRows.length;
-
-      // ================= IDENTIFIER DETECTION =================
-
-      const identifierNames = [
-        "id",
-        "patient_id",
-        "patient_ref",
-        "patient_name",
-        "patient_reference",
-        "record_id",
-        "subject_id",
-        "participant_id",
-        "name",
-        "full_name",
-        "first_name",
-        "last_name",
-        "national_id",
-        "nic",
-        "email",
-        "email_address",
-        "phone",
-        "phone_number",
-        "contact_number",
-        "address",
-        "date_of_birth",
-        "dob",
-      ];
-
-      const normalize = (column: string) =>
-        column
-          .toLowerCase()
-          .trim()
-          .replace(/[\s-]+/g, "_");
-
-      const identifiers = columns.filter((column) =>
-        identifierNames.includes(normalize(column))
+      const columnProfiles = profileDatasetColumns(columns, dataRows);
+      const identifiers = detectPotentialIdentifierColumns(
+        columnProfiles,
+        recordCount,
       );
-
-      // ================= TARGET DETECTION =================
-
-      const possibleTargets = [
-        "ihd_status",
-        "htn_risk",
-        "target",
-        "label",
-        "outcome",
-        "diagnosis",
-        "heart_disease",
-        "disease_status",
-        "class",
-      ];
-
-      const targetCandidates = columns.filter(
-        (column) =>
-          possibleTargets.includes(normalize(column)) &&
-          !identifiers.includes(column)
+      const targetCandidates = detectPotentialTargetColumns(columns).filter(
+        (column) => !identifiers.includes(column),
       );
 
       const detectedTarget =
@@ -315,6 +273,8 @@ export default function Page() {
         records: recordCount,
         columns,
         identifiers,
+        targetCandidates,
+        columnProfiles,
         previewRows: dataRows.slice(0, 10),
       });
 
@@ -481,6 +441,15 @@ export default function Page() {
       quality: "—",
       status: "Pending",
       project: "IHD Predictive Modelling Study",
+      graphSchema: {
+        observations: dataset.records,
+        columns: dataset.columnProfiles,
+        identifiers: dataset.identifiers,
+        targetCandidates: [
+          ...new Set([...dataset.targetCandidates, targetColumn]),
+        ],
+        selectedTarget: targetColumn,
+      },
     };
 
     try {

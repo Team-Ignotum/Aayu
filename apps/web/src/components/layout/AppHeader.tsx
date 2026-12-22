@@ -52,6 +52,7 @@ export function AppHeader() {
     .filter((item) => item.label !== "AI Assistant");
 
   const routeTitles: Record<string, string> = {
+  const patientGraphRouteTitles: Record<string, string> = {
     "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
       "Trained Model Registration",
     "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
@@ -78,6 +79,15 @@ export function AppHeader() {
   };
   const activeTitle =
     routeTitles[pathname] ??
+    "/predictive-intelligence/patient-graph/generate/analysis":
+      "Graph Analysis",
+    "/predictive-intelligence/patient-graph/generate/analysis/configure":
+      "GNN Model Configuration",
+    "/predictive-intelligence/patient-graph/explorer": "Patient Graph Explorer",
+    "/predictive-intelligence/patient-graph/generate": "Generate Patient Graphs",
+  };
+  const activeTitle =
+    patientGraphRouteTitles[pathname] ??
     workspacePages.find(
       (item) =>
         pathname === item.href || pathname.startsWith(`${item.href}/`),

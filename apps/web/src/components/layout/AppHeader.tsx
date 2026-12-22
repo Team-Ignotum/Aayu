@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   Bot,
@@ -17,50 +17,82 @@ import { navigationSections } from "@/config/navigation";
 
 export function AppHeader() {
   const pathname = usePathname();
-  const [activeMode, setActiveMode] = useState<"Curated" | "Advanced">("Curated");
+  const [activeMode, setActiveMode] = useState<"Guided" | "Advanced">("Guided");
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!overviewOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !workspaceMenuRef.current?.contains(event.target)
+      ) {
+        setOverviewOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOverviewOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [overviewOpen]);
 
   const workspacePages = navigationSections
     .flatMap((section) => section.items)
     .filter((item) => item.label !== "AI Assistant");
 
-  const patientGraphRouteTitles: Record<string, string> = {
-    "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
-      "Trained Model Registration",
-    "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
-      "GNN Training Monitor",
-    "/predictive-intelligence/patient-graph/generate/analysis/explorer":
-      "Patient Graph Explorer",
-    "/predictive-intelligence/patient-graph/generate/analysis":
-      "Graph Analysis",
-    "/predictive-intelligence/patient-graph/generate/analysis/configure":
-      "GNN Model Configuration",
-    "/predictive-intelligence/patient-graph/explorer": "Patient Graph Explorer",
-    "/predictive-intelligence/patient-graph/generate": "Generate Patient Graphs",
-  };
-  const activeTitle =
-    patientGraphRouteTitles[pathname] ??
-    workspacePages.find(
-      (item) =>
-        pathname === item.href || pathname.startsWith(`${item.href}/`),
-    )?.label ??
-    "Overview";
+  const activeTitle = (() => {
+    if (
+      pathname.endsWith(
+        "/predictive-intelligence/model-training/configuration",
+      )
+    ) {
+      return "Training Configuration";
+    }
+    if (pathname.endsWith("/model-evaluation/detailed-analysis")) {
+      return "Detailed Model Analysis";
+    }
+    if (
+      pathname.endsWith(
+        "/model-evaluation/model-comparison/statistical-analysis",
+      )
+    ) {
+      return "Statistical Analysis";
+    }
+    if (pathname.endsWith("/model-evaluation/model-comparison")) {
+      return "Model Comparison";
+    }
+
+    return (
+      workspacePages.find(
+        (item) =>
+          pathname === item.href || pathname.startsWith(`${item.href}/`),
+      )?.label ?? "Overview"
+    );
+  })();
 
   return (
     <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center border-b border-border-subtle bg-surface px-2 md:px-3">
-      <div className="relative">
+      <div className="relative" ref={workspaceMenuRef}>
         <button
           type="button"
-          aria-label="Open workspace menu"
+          aria-label={overviewOpen ? "Close workspace menu" : "Open workspace menu"}
           aria-expanded={overviewOpen}
           onClick={() => setOverviewOpen((open) => !open)}
           className="flex h-8 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-ink hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:px-2.5"
         >
-          <Menu size={15} className="mr-1.5 text-ink-muted md:hidden" />
+          <Menu size={15} className="mr-1.5 text-ink-muted" />
           <span>{activeTitle}</span>
-          <ChevronDown size={13} className="text-ink-muted" />
         </button>
 
         {overviewOpen && (
@@ -90,7 +122,7 @@ export function AppHeader() {
       </div>
 
       <div className="hidden items-center gap-1 lg:flex">
-        {(["Curated", "Advanced"] as const).map((mode) => (
+        {(["Guided", "Advanced"] as const).map((mode) => (
           <button
             key={mode}
             type="button"

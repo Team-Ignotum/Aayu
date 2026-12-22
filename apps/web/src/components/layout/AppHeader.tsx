@@ -51,33 +51,40 @@ export function AppHeader() {
     .flatMap((section) => section.items)
     .filter((item) => item.label !== "AI Assistant");
 
-  const routeTitles: Record<string, string> = {
-    "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
-      "Trained Model Registration",
-    "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
-      "GNN Training Monitor",
-    "/predictive-intelligence/patient-graph/generate/analysis/explorer":
-      "Patient Graph Explorer",
-    "/predictive-intelligence/patient-graph/generate/analysis/configure":
-      "GNN Model Configuration",
-    "/predictive-intelligence/patient-graph/generate/analysis":
-      "Graph Analysis",
-    "/predictive-intelligence/patient-graph/explorer":
-      "Patient Graph Explorer",
-    "/predictive-intelligence/patient-graph/generate":
-      "Generate Patient Graphs",
-    "/predictive-intelligence/model-training/monitor": "Training Monitor",
-    "/predictive-intelligence/model-training/optimization":
-      "Hyperparameter Optimization",
-    "/predictive-intelligence/model-training/configuration":
-      "Training Configuration",
-    "/model-evaluation/detailed-analysis": "Detailed Model Analysis",
-    "/model-evaluation/model-comparison/statistical-analysis":
-      "Statistical Analysis",
-    "/model-evaluation/model-comparison": "Model Comparison",
-  };
+  const routeTitle = (() => {
+    switch (pathname) {
+      case "/predictive-intelligence/patient-graph/generate/analysis/configure/training/register":
+        return "Trained Model Registration";
+      case "/predictive-intelligence/patient-graph/generate/analysis/configure/training":
+        return "GNN Training Monitor";
+      case "/predictive-intelligence/patient-graph/generate/analysis/explorer":
+        return "Patient Graph Explorer";
+      case "/predictive-intelligence/patient-graph/generate/analysis/configure":
+        return "GNN Model Configuration";
+      case "/predictive-intelligence/patient-graph/generate/analysis":
+        return "Graph Analysis";
+      case "/predictive-intelligence/patient-graph/explorer":
+        return "Patient Graph Explorer";
+      case "/predictive-intelligence/patient-graph/generate":
+        return "Generate Patient Graphs";
+      case "/predictive-intelligence/model-training/monitor":
+        return "Training Monitor";
+      case "/predictive-intelligence/model-training/optimization":
+        return "Hyperparameter Optimization";
+      case "/predictive-intelligence/model-training/configuration":
+        return "Training Configuration";
+      case "/model-evaluation/detailed-analysis":
+        return "Detailed Model Analysis";
+      case "/model-evaluation/model-comparison/statistical-analysis":
+        return "Statistical Analysis";
+      case "/model-evaluation/model-comparison":
+        return "Model Comparison";
+      default:
+        return undefined;
+    }
+  })();
   const activeTitle =
-    routeTitles[pathname] ??
+    routeTitle ??
     workspacePages.find(
       (item) =>
         pathname === item.href || pathname.startsWith(`${item.href}/`),
